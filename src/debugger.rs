@@ -1,22 +1,29 @@
 use std::{any::TypeId, collections::HashMap, sync::{LazyLock, RwLock}};
 
+/// Main debugger struct.
+///
+/// Hanldes saving logging and tracked values for displaying and debugging purposes. Should never be
+/// built directly as a static instance of it already exists and is publicly available through the
+/// [`log!`] macro.
+#[derive(Default)]
 pub struct Debugger {
-    logs: RwLock<Vec<Log>>,
+    log_registry: RwLock<Vec<Log>>,
     debug_values: RwLock<HashMap<String, String>>
 }
 
 impl Debugger {
-    pub fn new() -> Self {
-        Self { logs: RwLock::default(), debug_values: RwLock::default() }
-    }
-
+    /// Adds a log to the log registgry.
+    ///
+    /// # Panics
+    /// 
+    /// Panics if the log registgry cannot be write locked.
     pub fn log(
         &self,
         culprit: Option<TypeId>,
         severity: LogSeverity,
         message: String,
     ) {
-        if let Ok(mut logs) = self.logs.write() {
+        if let Ok(mut logs) = self.log_registry.write() {
             logs.push(Log {
                 culprit,
                 severity,
@@ -28,8 +35,13 @@ impl Debugger {
         
     }
 
+    /// Returns the logs in the registry as [`Vec`] of [`Log`]s for displaying.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the log registry cannot be read locked.
     pub fn get_logs(&self) -> Vec<Log> {
-        if let Ok(logs) = self.logs.read() {
+        if let Ok(logs) = self.log_registry.read() {
             logs.clone()
         } else {
             panic!("Failed to readlock logs...");
@@ -59,7 +71,7 @@ pub enum LogSeverity {
 
 /// The static struct of the engine's [`Debugger`]. Prefferably not used directly, but instead used
 /// through the provided macros.
-pub static DEBUGGER: LazyLock<Debugger> = LazyLock::new(Debugger::new);
+pub static DEBUGGER: LazyLock<Debugger> = LazyLock::new(Debugger::default);
 
 /// This macro can be used by any other crate to log a line of information into the [`DEBUGGER`].
 ///
