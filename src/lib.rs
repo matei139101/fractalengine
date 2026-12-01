@@ -14,5 +14,7 @@ use scheduler::Scheduler;
 use service_registry::ServiceRegistry;
 
 pub use debugger::LogSeverity;
+pub use debugger::Statistic;
+pub use debugger::Log;
 pub use debugger::DEBUGGER;
 
