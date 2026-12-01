@@ -63,12 +63,12 @@ impl Debugger {
         }
     }
 
-    /// Returns the statistics in the registry as [`Vec`] of [`Statistic`]s for displaying.
+    /// Returns the statistics in the registry as [`HashSet`] of [`Statistic`]s for displaying.
     ///
     /// # Panics
     ///
     /// Panics if the statistic registry cannot be read locked.
-    pub fn get_statistics(&self) -> Vec<Statistic> {
+    pub fn get_statistics(&self) -> HashSet<Statistic> {
         if let Ok(statistics) = self.statistic_registry.read() {
             statistics.clone().into_iter().collect()
         } else {

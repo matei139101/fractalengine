@@ -21,9 +21,9 @@ impl ServiceRegistry {
             self.lifecycle_services.push(lifecycle_service);
         }
 
-        statistic!("Services", "Service count", self.services.len());
+        statistic!("Service Registry", "Service count", self.services.len());
         statistic!(
-            "Services",
+            "Service Registry",
             "Service names",
             self.services.iter().map(|service| service.get_name()).collect::<Vec<_>>().join(", ")
         );
