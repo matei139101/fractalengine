@@ -1,4 +1,4 @@
-use std::{any::TypeId, collections::HashMap, sync::{LazyLock, RwLock}};
+use std::{any::TypeId, collections::{HashSet}, hash::{Hash, Hasher}, sync::{LazyLock, RwLock}};
 
 /// Main debugger struct.
 ///
@@ -8,7 +8,7 @@ use std::{any::TypeId, collections::HashMap, sync::{LazyLock, RwLock}};
 #[derive(Default)]
 pub struct Debugger {
     log_registry: RwLock<Vec<Log>>,
-    debug_values: RwLock<HashMap<String, String>>
+    statistic_registry: RwLock<HashSet<Stat>>
 }
 
 impl Debugger {
@@ -35,6 +35,20 @@ impl Debugger {
         
     }
 
+    /// Adds or updates a statistic into the registry.
+    ///
+    /// # Panics
+    ///
+    /// Panics if statistic registry cannot be write locked.
+    pub fn statistic(&self, stat: Stat) {
+        if let Ok(mut values) = self.statistic_registry.write() {
+            values.take(&stat);
+            values.insert(stat);
+        } else {
+            panic!("Failed to writelock statistics...");
+        }
+    }
+
     /// Returns the logs in the registry as [`Vec`] of [`Log`]s for displaying.
     ///
     /// # Panics
@@ -49,11 +63,38 @@ impl Debugger {
     }
 }
 
+/// The struct used to categorize and store logs engine wide.
+///
+/// A log has an optional "culprit" which allows a developer the give the type of the struct in
+/// which the error occured. Often done using "Self" but it can be other types as well.
 #[derive(Clone, Debug)]
 pub struct Log {
     pub culprit: Option<TypeId>,
     pub severity: LogSeverity,
     pub message: String,
+}
+
+/// The struct used to track statistics for debugging purposes engine wide.
+#[derive(Clone, Debug)]
+pub struct Stat {
+    pub name: String,
+    pub section: String,
+    pub value: String,
+}
+
+impl PartialEq for Stat {
+    fn eq(&self, other: &Self) -> bool {
+        self.name == other.name && self.section == other.section
+    }
+}
+
+impl Eq for Stat {}
+
+impl Hash for Stat {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.name.hash(state);
+        self.section.hash(state);
+    }
 }
 
 /// The enum used to describe the "severity" of a log message.
@@ -96,5 +137,22 @@ macro_rules! log {
                 $crate::LogSeverity::$level,
                 format!($($arg)+),
             )
+    };
+}
+
+/// This macro can be used by the engine and other services to track a statistic into the [`DEBUGGER`]
+///
+/// The macro takes the name, section and value for the [`Stat`] and builds one, then calls the
+/// required function on the debugger to store/update it.
+#[macro_export]
+macro_rules! statistic {
+    ($name:expr, $section:expr, $value:expr) => {
+        $crate::DEBUGGER.statistic(
+            $crate::Stat {
+                name: $name.to_string(),
+                subsection: $section.to_string(),
+                value: $value,
+            }
+        );
     };
 }
