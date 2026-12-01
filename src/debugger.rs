@@ -8,7 +8,7 @@ use std::{any::TypeId, collections::{HashSet}, hash::{Hash, Hasher}, sync::{Lazy
 #[derive(Default)]
 pub struct Debugger {
     log_registry: RwLock<Vec<Log>>,
-    statistic_registry: RwLock<HashSet<Stat>>
+    statistic_registry: RwLock<HashSet<Statistic>>
 }
 
 impl Debugger {
@@ -40,10 +40,11 @@ impl Debugger {
     /// # Panics
     ///
     /// Panics if statistic registry cannot be write locked.
-    pub fn statistic(&self, stat: Stat) {
+    pub fn statistic(&self, section: String, name: String, value: String) {
+        let statistic = Statistic{section, name, value};
         if let Ok(mut values) = self.statistic_registry.write() {
-            values.take(&stat);
-            values.insert(stat);
+            values.take(&statistic);
+            values.insert(statistic);
         } else {
             panic!("Failed to writelock statistics...");
         }
@@ -76,21 +77,21 @@ pub struct Log {
 
 /// The struct used to track statistics for debugging purposes engine wide.
 #[derive(Clone, Debug)]
-pub struct Stat {
-    pub name: String,
+pub struct Statistic {
     pub section: String,
+    pub name: String,
     pub value: String,
 }
 
-impl PartialEq for Stat {
+impl PartialEq for Statistic {
     fn eq(&self, other: &Self) -> bool {
         self.name == other.name && self.section == other.section
     }
 }
 
-impl Eq for Stat {}
+impl Eq for Statistic {}
 
-impl Hash for Stat {
+impl Hash for Statistic {
     fn hash<H: Hasher>(&self, state: &mut H) {
         self.name.hash(state);
         self.section.hash(state);
@@ -146,13 +147,11 @@ macro_rules! log {
 /// required function on the debugger to store/update it.
 #[macro_export]
 macro_rules! statistic {
-    ($name:expr, $section:expr, $value:expr) => {
+    ($section:expr, $name:expr, $value:expr) => {
         $crate::DEBUGGER.statistic(
-            $crate::Stat {
-                name: $name.to_string(),
-                subsection: $section.to_string(),
-                value: $value,
-            }
+            $section.to_string(),
+            $name.to_string(),
+            $value.to_string(),
         );
     };
 }

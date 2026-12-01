@@ -1,5 +1,7 @@
 use std::{ rc::Rc};
 
+use crate::statistic;
+
 /// The service registry struct.
 ///
 /// Services use this to register themselves to their required capabilities so they obtain the
@@ -18,6 +20,13 @@ impl ServiceRegistry {
         if let Some(lifecycle_service) = T::capabilities(service_ptr).lifecycle {
             self.lifecycle_services.push(lifecycle_service);
         }
+
+        statistic!("Services", "Service count", self.services.len());
+        statistic!(
+            "Services",
+            "Service names",
+            self.services.iter().map(|service| service.get_name()).collect::<Vec<_>>().join(", ")
+        );
     }
 
     /// Returns an iterator of all [`LifeCycleHook`] supporting [`Service`]s.
