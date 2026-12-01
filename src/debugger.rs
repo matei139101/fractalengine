@@ -62,6 +62,19 @@ impl Debugger {
             panic!("Failed to readlock logs...");
         }
     }
+
+    /// Returns the statistics in the registry as [`Vec`] of [`Statistic`]s for displaying.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the statistic registry cannot be read locked.
+    pub fn get_statistics(&self) -> Vec<Statistic> {
+        if let Ok(statistics) = self.statistic_registry.read() {
+            statistics.clone().into_iter().collect()
+        } else {
+            panic!("Failed to readlock statistics...");
+        }
+    }
 }
 
 /// The struct used to categorize and store logs engine wide.
